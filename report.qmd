@@ -13,6 +13,7 @@ execute:
   warning: false
   message: false
 ---
+
 ```{r}
 #| label: setup
 
@@ -23,16 +24,17 @@ calculate_top10_rate <- function(positions) {
   mean(positions <= 10) * 100
 }
 ```
+
 # Introduction
+
 Formula 1 is a racing sport where drivers compete to achieve the best finishing position. Starting grid position may play an important role in the final race results. However, other factors, such as driver performance, pit stops, weather, and accidents, can also affect the results.
 
 In this project, we want to find out whether there is a significant relationship between starting grid position and final finishing position in Formula 1 races from 2020 to 2024. We also want to compare drivers who start in the top 10 with those who start outside the top 10.
 
-We expect drivers who start closer to the front to generally finish in better positions. To answer our research question, we will combine three datasets, clean the data, calculate summary statistics, create visualizations, and perform statistical tests.
-# Data
-The data used in this project comes from the Formula 1 World Championship dataset on Kaggle. We use three CSV files: results.csv, races.csv, and status.csv. The results dataset contains driver results, the races dataset provides information about each race, and the status dataset describes race completion and retirement reasons.
+We expect drivers who start closer to the front to generally finish in better positions. To answer our research question, we will combine three datasets, clean the data, calculate summary statistics, create visualizations, and perform statistical tests. \# Data The data used in this project comes from the Formula 1 World Championship dataset on Kaggle. We use three CSV files: results.csv, races.csv, and status.csv. The results dataset contains driver results, the races dataset provides information about each race, and the status dataset describes race completion and retirement reasons.
 
 Each row in the results dataset represents one driver's result in a race. Our analysis focuses on Formula 1 races from 2020 to 2024.
+
 ```{r}
 #| label: load-data
 
@@ -40,6 +42,7 @@ results_raw <- read_csv("data/raw/results.csv", na = "\\N")
 races_raw <- read_csv("data/raw/races.csv", na = "\\N")
 status_raw <- read_csv("data/raw/status.csv", na = "\\N")
 ```
+
 ```{r}
 #| label: check-data
 
@@ -49,7 +52,9 @@ glimpse(status_raw)
 
 range(races_raw$year)
 ```
+
 The original datasets are available on [Kaggle](https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020).
+
 ```{r}
 #| label: tbl-variables
 #| tbl-cap: "Main variables used in the analysis"
@@ -81,7 +86,9 @@ kable(variable_table)
 ```
 
 # Wrangling
+
 First, we combine the three datasets using raceId and statusId. This allows us to connect each driver's race result with the race year and completion status. We also check the number of rows before and after each join.
+
 ```{r}
 #| label: join-races
 
@@ -94,6 +101,7 @@ results_races <- results_raw |>
 nrow(results_raw)
 nrow(results_races)
 ```
+
 ```{r}
 #| label: join-status
 
@@ -103,7 +111,9 @@ f1_joined <- results_races |>
 nrow(results_races)
 nrow(f1_joined)
 ```
+
 Next, we filter the combined dataset to include only races from 2020 to 2024 because this is the time period of our research question.
+
 ```{r}
 #| label: filter-years
 
@@ -116,15 +126,18 @@ nrow(f1_filtered)
 f1_filtered |>
   count(year)
 ```
-The number of rows remained unchanged after both joins. After filtering the data from 2020 to 2024, we have `r nrow(f1_filtered)` driver race records remaining. The dataset includes records from all five years in our study period.
-We also examine the race completion statuses before deciding which records to include in our analysis.
+
+The number of rows remained unchanged after both joins. After filtering the data from 2020 to 2024, we have `r nrow(f1_filtered)` driver race records remaining. The dataset includes records from all five years in our study period. We also examine the race completion statuses before deciding which records to include in our analysis.
+
 ```{r}
 #| label: check-status
 
 f1_filtered |>
   count(status, sort = TRUE)
 ```
+
 We keep drivers with a valid starting grid position and finishing position. Drivers who finished one or more laps behind the winner are also included. We exclude retirement records, missing positions, and pit lane starts because they may affect the comparison of starting and finishing positions.
+
 ```{r}
 #| label: clean-data
 
@@ -142,6 +155,7 @@ nrow(f1_clean)
 ```
 
 We divide the drivers into two groups based on their starting grid positions to compare their finishing results.
+
 ```{r}
 #| label: create-groups
 
@@ -157,7 +171,9 @@ f1_grouped <- f1_clean |>
 f1_grouped |>
   count(start_group)
 ```
+
 We create a function to calculate the percentage of positions in the top 10. We use this function to calculate the percentages for both starting and finishing positions.
+
 ```{r}
 #| label: apply-function
 
@@ -168,6 +184,7 @@ top10_finish_rate <- calculate_top10_rate(f1_grouped$position)
 top10_start_rate
 top10_finish_rate
 ```
+
 The following output shows the structure of our cleaned dataset, which will be used for the remaining analysis.
 
 ```{r}
@@ -175,7 +192,9 @@ The following output shows the structure of our cleaned dataset, which will be u
 
 glimpse(f1_grouped)
 ```
+
 # Exploring
+
 We compare the finishing positions of the two starting groups using summary statistics.
 
 ```{r}
@@ -194,6 +213,7 @@ group_summary <- f1_grouped |>
 
 kable(group_summary, digits = 2)
 ```
+
 ```{r}
 #| label: fig-distribution
 #| fig-cap: "Distribution of finishing positions"
@@ -212,6 +232,7 @@ ggplot(f1_grouped, aes(x = position)) +
   ) +
   theme_minimal()
 ```
+
 @fig-distribution shows that finishing positions are fairly evenly distributed among the higher ranks. The number of records decreases toward the lower ranks, partly because we removed drivers who did not finish the race.
 
 # Analysis
@@ -223,3 +244,7 @@ ggplot(f1_grouped, aes(x = position)) +
 # AI Use
 
 # References
+
+The data set we used are from the website called Kaggle and the link to it is <https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020?resource=download>
+
+The R package we used are Knitr, tidyverse
