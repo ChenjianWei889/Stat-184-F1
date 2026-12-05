@@ -236,8 +236,151 @@ ggplot(f1_grouped, aes(x = position)) +
 @fig-distribution shows that finishing positions are fairly evenly distributed among the higher ranks. The number of records decreases toward the lower ranks, partly because we removed drivers who did not finish the race.
 
 # Analysis
+To answer our research question, we perform two statistical tests. First, we use a Spearman correlation test to test whether starting grid position and final finishing position are related. Our null hypothesis is that there is no monotonic relationship between starting grid position and finishing position, and our alternative hypothesis is that there is a relationship .
+
+Second, we use t-test to compare the mean finishing position between drivers who started in the top 10 and Other drivers. Our null hypothesis is that the two groups have the same mean finishing position, and our alternative hypothesis is that their mean finishing positions are different.
+
+```{r}
+#| label: analysis-tests
+
+# Run Spearman correlation test between starting grid and finishing position
+cor_test_result <- cor.test(
+  f1_grouped$grid,
+  f1_grouped$position,
+  method = "spearman",
+  exact = FALSE
+)
+
+cor_test_result
+```
+```{r}
+t_test_result <- t.test(
+  position ~ start_group,
+  data = f1_grouped
+)
+
+cor_p_text <- if_else(
+  cor_test_result$p.value < 0.001,
+  "p < 0.001",
+  paste("p =", round(cor_test_result$p.value, 3))
+)
+
+t_p_text <- if_else(
+  t_test_result$p.value < 0.001,
+  "p < 0.001",
+  paste("p =", round(t_test_result$p.value, 3))
+)
+
+mean_diff <- t_test_result$estimate[1] - t_test_result$estimate[2]
+t_test_result
+```
+The Spearman correlation test shows a strong positive correlation between starting grid position and finishing position . This means drivers who start further back tend to finish further back. The two-sample t-test also finds a clear difference between the two groups. Drivers starting outside the top 10 finish positions worse than drivers starting in the top 10. We reject the null hypotheses for both tests. However, this result shows an association rather than causation, since faster cars and stronger teams often qualify near the front and also perform better during the race.
 
 # Graphics
+To visualize our findings, we create three graphics: a boxplot comparing the two starting groups, a bar chart of average finishing positions, and a narrative scatterplot showing the overall relationship between starting and finishing positions.
+
+```{r}
+#| label: fig-boxplot
+#| fig-cap: "Finishing positions by starting group (2020-2024)"
+#| fig-alt: "Side-by-side boxplots comparing finishing positions for Top 10 Start and Outside Top 10 Start drivers."
+
+ggplot(
+  f1_grouped,
+  aes(x = start_group, y = position, fill = start_group)
+) +
+  geom_boxplot() +
+  scale_fill_manual(
+    values = c(
+      "Top 10 Start" = "blue",
+      "Outside Top 10 Start" = "red"
+    )
+  ) +
+  labs(
+    title = "Finishing Position by Starting Group",
+    x = "Starting Grid Group",
+    y = "Finishing Position (Rank)",
+    fill = "Starting Group"
+  ) +
+  theme_minimal()
+```
+@fig-boxplot shows that the median finishing position for drivers in the top 10 is significantly lower than that of drivers outside the top 10, and the gap in their results is smaller. Although a few drivers in the top 10 have results close to those at the bottom of the field, most are still able to finish in the top 10.
+```{r}
+#| label: fig-mean-bar
+#| fig-cap: "Average finishing position by starting group (2020-2024)"
+#| fig-alt: "Bar chart showing the mean finishing position for Top 10 Start and Outside Top 10 Start drivers."
+
+group_means <- f1_grouped |>
+  group_by(start_group) |>
+  summarise(mean_position = mean(position))
+
+ggplot(
+  group_means,
+  aes(x = start_group, y = mean_position, fill = start_group)
+) +
+  geom_col(width = 0.6) +
+  scale_fill_manual(
+    values = c(
+      "Top 10 Start" = "blue",
+      "Outside Top 10 Start" = "red"
+    )
+  ) +
+  labs(
+    title = "Average Finishing Position by Starting Group",
+    x = "Starting Grid Group",
+    y = "Average Finishing Position (Rank)",
+    fill = "Starting Group"
+  ) +
+  theme_minimal()
+```
+@fig-mean-bar highlights the gap in average race results between the two groups. Drivers starting outside the top 10 finish several places further back on average than those starting in the top 10.
+
+```{r}
+#| label: fig-narrative
+#| fig-cap: "Drivers who start closer to the front tend to finish closer to the front in Formula 1 races (2020–2024)."
+#| fig-alt: "Scatterplot showing a positive relationship between starting position and finishing position."
+
+ggplot(
+  f1_grouped,
+  aes(x = grid, y = position, color = start_group)
+) +
+  geom_jitter(alpha = 0.25, width = 0.2, height = 0.2) +
+
+  geom_abline(
+    slope = 1,
+    intercept = 0,
+    linetype = "dashed",
+    color = "gray"
+  ) +
+
+  geom_smooth(
+    aes(group = 1),
+    method = "lm",
+    se = FALSE,
+    color = "black"
+  ) +
+
+  annotate(
+    "text",
+    x = 5,
+    y = 18,
+    label = "Top 10 starters\nusually finish higher",
+    color = "blue"
+  ) +
+
+  scale_y_reverse() +
+
+  labs(
+    title = "Starting Near the Front Often Leads to Better Finishes",
+    subtitle = "Formula 1 races from 2020-2024",
+    x = "Starting Grid Position",
+    y = "Finishing Position",
+    color = "Starting Group",
+    caption = "Source: Kaggle Formula 1 dataset (2020-2024)"
+  ) +
+
+  theme_minimal()
+```
+@fig-narrative illustrates an overall positive correlation across all grid positions: as the starting grid number increases from 1 to 20, the finishing position also tends to rise. The dotted vertical line separates the top 10 starters from the rest of the field, indicating that most drivers to the left of this line ultimately finished near the top, although the races on race day still resulted in a noticeable scattering of results.
 
 # Conclusion
 
